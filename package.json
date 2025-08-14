@@ -1,0 +1,56 @@
+{
+  "name": "localcontentreportcapm",
+  "version": "1.0.0",
+  "description": "A simple CAP project.",
+  "repository": "<Add your repository here>",
+  "license": "UNLICENSED",
+  "private": true,
+  "dependencies": {
+    "@cap-js-community/odata-v2-adapter": "^1.15.3",
+    "@cap-js/hana": "^2",
+    "@sap/cds": "^9",
+    "@sap/hana-client": "^2.25.29",
+    "@sap/hdi-deploy": "^5.5.0",
+    "@sap/xsenv": "^6.0.0",
+    "@sap/xssec": "^4.9.1",
+    "express": "^4",
+    "passport": "^0.7.0"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@cap-js/cds-types": "^0.13.0",
+    "@cap-js/sqlite": "^2",
+    "@sap/cds-dk": "^9.2.0"
+  },
+  "scripts": {
+    "start": "cds-serve",
+    "deploy": "mbt build && cf deploy mta_archives/AR024_SM_localContent_1.0.0.mtar"
+  },
+  "cds": {
+    "server": {
+      "body_parser": {
+        "limit": "100mb"
+      }
+    },
+    "requires": {
+      "db": "hana",
+      "uaa": {
+        "kind": "xsuaa"
+      },
+      "auth": {
+        "passport": {
+          "strategy": "JWT"
+        }
+      },
+      "hana": {
+        "deploy-format": "hdbtable"
+      },
+      "destinations": true
+    },
+    "hana": {
+      "deploy-format": "hdbtable"
+    }
+  }
+}

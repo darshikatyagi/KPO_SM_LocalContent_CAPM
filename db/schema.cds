@@ -5,21 +5,23 @@ using {
   managed
 } from '@sap/cds/common';
 
-entity LocalContentHeader_T : cuid, managed {
-  contractNumber      : String(50);
-  companyName         : String(100);
-  reportingPeriod     : String;
-  status              : Association to Status_T;
-  purchasedGWS        : Composition of many PurchasedGoodsWorksService_T
-                          on purchasedGWS.parentKey = $self;
-  lcCalculation       : Composition of many LCCalculation_T
-                          on lcCalculation.parentKey = $self;
-  rokCitizen          : Composition of many ROKCitizen_T
-                          on rokCitizen.parentKey = $self;
-  contractorEmployees : Composition of many ContractorEmployees_T
-                          on contractorEmployees.parentKey = $self;
-  kpoEmployeesWKO     : Composition of many KPOEmployeesWKO_T
-                          on kpoEmployeesWKO.parentKey = $self;
+entity LocalContentHeader_T : managed {
+  key ID                  : String(100);
+      contractNumber      : String(50);
+      contractDescription : String;
+      companyName         : String(100);
+      reportingPeriod     : String(100);
+      status              : Association to Status_T;
+      purchasedGWS        : Composition of many PurchasedGoodsWorksService_T
+                              on purchasedGWS.parentKey = $self;
+      lcCalculation       : Composition of many LCCalculation_T
+                              on lcCalculation.parentKey = $self;
+      rokCitizen          : Composition of many ROKCitizen_T
+                              on rokCitizen.parentKey = $self;
+      contractorEmployees : Composition of many ContractorEmployees_T
+                              on contractorEmployees.parentKey = $self;
+      kpoEmployeesWKO     : Composition of many KPOEmployeesWKO_T
+                              on kpoEmployeesWKO.parentKey = $self;
 }
 
 entity PurchasedGoodsWorksService_T : cuid, managed {
@@ -91,4 +93,10 @@ entity KPOEmployeesWKO_T : cuid, managed {
 entity Status_T {
   key ID         : String;
       statusText : String;
+}
+
+
+entity LCSequence {
+  key quarterYear : String(10);  // e.g. "032025"
+  lastNumber      : Integer;
 }

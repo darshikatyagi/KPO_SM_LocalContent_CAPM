@@ -21,7 +21,7 @@
   },
   "devDependencies": {
     "@cap-js/cds-types": "^0.13.0",
-    "@cap-js/sqlite": "^2",
+    "@cap-js/sqlite": "^2.0.2",
     "@sap/cds-dk": "^9.2.0"
   },
   "scripts": {
@@ -35,14 +35,9 @@
       }
     },
     "requires": {
-      "db": "hana",
+      "db": "sqlite",
       "uaa": {
-        "kind": "xsuaa"
-      },
-      "auth": {
-        "passport": {
-          "strategy": "JWT"
-        }
+        "kind": "dummy"
       },
       "hana": {
         "deploy-format": "hdbtable"

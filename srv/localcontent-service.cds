@@ -18,16 +18,20 @@ annotate LCService.LocalContentHeader_T with @(UI: {
 
     SelectionFields: [
         contractNumber,
-        companyName
+        supplierName
 
     ],
     LineItem       : [
+        {
+            Value:ID,
+            Label:'ID'
+        },
         {
             Value: contractNumber,
             Label: 'Contract Number'
         },
         {
-            Value: companyName,
+            Value: supplierName,
             Label: 'Company Name'
         },
         {
@@ -36,8 +40,12 @@ annotate LCService.LocalContentHeader_T with @(UI: {
             Label: 'Status'
         },
         {
-            Value: reportingPeriod,
-            Label: 'Reporting Period'
+            Value: reportingQuarter,
+            Label: 'Reporting Quarter'
+        },
+        {
+            Value: reportingYear,
+            Label: 'Reporting Year'
         }
     ]
 
@@ -45,8 +53,9 @@ annotate LCService.LocalContentHeader_T with @(UI: {
 
 
 annotate LCService.LocalContentHeader_T with {
-    contractNumber  @title: 'Contract Number';
-    companyName     @title: 'Company Name';
-    reportingPeriod @title: 'Reporting Period';
-    statusDesc      @title: 'Status';
+    contractNumber   @title: 'Contract Number';
+    supplierName     @title: 'Company Name';
+    reportingQuarter @title: 'Reporting Quarter';
+    reportingYear    @title: 'Reporting Year';
+    statusDesc       @title: 'Status';
 };

@@ -1,12 +1,20 @@
-module.exports = function () {
+
+const cds = require('@sap/cds');
+const { LCSequence } = cds.entities('kpo.lc.report');
+
+module.exports = async srv => {
+
+
 
     /**
      * Modify request to generate Cost Estimate Number before creating Cost Estimate
      */
-    this.before("CREATE", "LocalContentHeader_T", async (req) => {
-      const { LCSequence } = this.entities;
+    srv.before("CREATE", "LocalContentHeader_T", async (req) => {
+      debugger;
       const sNextSequence = await generateNextSequence(LCSequence);
       req.data.ID = sNextSequence;
+      req.data.status_ID = '1';
+      
      // return req;
     });
   

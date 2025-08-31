@@ -9,8 +9,10 @@ entity LocalContentHeader_T : managed {
   key ID                  : String(100);
       contractNumber      : String(50);
       contractDescription : String;
-      companyName         : String(100);
-      reportingPeriod     : String(100);
+      supplierId          : String(100);
+      supplierName        : String(100);
+      reportingYear       : Int32;
+      reportingQuarter    : Int16;
       status              : Association to Status_T;
       purchasedGWS        : Composition of many PurchasedGoodsWorksService_T
                               on purchasedGWS.parentKey = $self;
@@ -97,6 +99,6 @@ entity Status_T {
 
 
 entity LCSequence {
-  key quarterYear : String(10);  // e.g. "032025"
-  lastNumber      : Integer;
+  key quarterYear : String(10); // e.g. "032025"
+      lastNumber  : Integer;
 }

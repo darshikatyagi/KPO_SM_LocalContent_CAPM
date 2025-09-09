@@ -1,0 +1,27 @@
+### Delete PurchasedGWS
+DELETE http://localhost:4004/odata/v2/lc/PurchasedGoodsWorksService_T(ID=guid'e3cc9904-b895-4a4f-be50-c81b4546b3ec',parentKey_ID='LC032025001')
+Content-Type: application/json
+
+
+### Delete Header entry
+DELETE http://localhost:4004/odata/v2/lc/LocalContentHeader_T('LC032025001')
+Content-Type: application/json
+
+
+### Create
+POST http://localhost:4004/odata/v2/lc/LocalContentHeader_T
+Content-Type: application/json
+
+{
+  "contractNumber": "CN-456789",
+  "contractDescription": "Procurement of drilling equipment and services",
+  "supplierId": "SUP-1001",
+  "supplierName": "KazOil Service LLP",
+  "reportingYear": 2025,
+  "reportingQuarter": 3,
+  "status_ID": "01", 
+
+  "purchasedGWS": [
+    
+  ]
+}

@@ -12,6 +12,11 @@ service LCService {
     entity KPOEmployeesWKO_T            as projection on lc.KPOEmployeesWKO_T;
     entity ROKCitizen_T                 as projection on lc.ROKCitizen_T;
     entity ContractorEmployees_T        as projection on lc.ContractorEmployees_T;
+    action contractEmployeesAdobeForm(localContentID: String)      returns LargeString;
+    action rokCitizenAdobeForm(localContentID: String)             returns LargeString;
+    action employeesInvolvedInWKOAdobeForm(localContentID: String) returns LargeString;
+    action lcCalculationAdobeForm(localContentID: String)          returns LargeString;
+    action purchaseGWSAdobeForm(localContentID: String)            returns LargeString;
 }
 
 annotate LCService.LocalContentHeader_T with @(UI: {
@@ -23,8 +28,8 @@ annotate LCService.LocalContentHeader_T with @(UI: {
     ],
     LineItem       : [
         {
-            Value:ID,
-            Label:'ID'
+            Value: ID,
+            Label: 'ID'
         },
         {
             Value: contractNumber,

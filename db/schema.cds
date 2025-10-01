@@ -11,8 +11,8 @@ entity LocalContentHeader_T : managed {
       contractDescription : String;
       supplierId          : String(100);
       supplierName        : String(100);
-      reportingYear       : Int32;
-      reportingQuarter    : Int16;
+      reportingPeriod     : String(20);
+      reportingQuarter    : String(20);
       status              : Association to Status_T;
       purchasedGWS        : Composition of many PurchasedGoodsWorksService_T
                               on purchasedGWS.parentKey = $self;
@@ -24,6 +24,8 @@ entity LocalContentHeader_T : managed {
                               on contractorEmployees.parentKey = $self;
       kpoEmployeesWKO     : Composition of many KPOEmployeesWKO_T
                               on kpoEmployeesWKO.parentKey = $self;
+      attachments         : Composition of many LocalContentAttachment_T
+                              on attachments.Parentkey = $self;
 }
 
 entity PurchasedGoodsWorksService_T : cuid, managed {
@@ -101,4 +103,10 @@ entity Status_T {
 entity LCSequence {
   key quarterYear : String(10); // e.g. "032025"
       lastNumber  : Integer;
+}
+
+entity LocalContentAttachment_T : cuid, managed {
+  key Parentkey : Association to one LocalContentHeader_T;
+      fileName  : String;
+      fileType  : String;
 }

@@ -3,6 +3,8 @@ const cds = require('@sap/cds');
 const { LCSequence } = cds.entities('kpo.lc.report');
 const { getDestination } = require("@sap-cloud-sdk/connectivity");
 const { executeHttpRequest } = require("@sap-cloud-sdk/http-client");
+const cloudSDK = require("@sap-cloud-sdk/core");
+const axios = require("axios");
 
 module.exports = async srv => {
 
@@ -78,6 +80,7 @@ module.exports = async srv => {
         "changeNotAllowed": false,
         "printNotAllowed": false
       };
+      console.log("Payload", payload)
 
       // POST request
       const sURL = "/v1/adsRender/pdf";
@@ -445,6 +448,88 @@ module.exports = async srv => {
       console.error("Error while calling Adobe Form service:", err);
       return req.error(500, "Failed to generate Adobe form");
     }
+  });
+   srv.on("TriggerWorkflow", async (req) => {
+    let { localContentID } = req.data;
+    let { LocalContentHeader_T } = srv.entities;
+
+    const localContentHeaderData = await cds.run(
+      SELECT.one.from(LocalContentHeader_T).where({ ID: localContentID })
+    );
+    try {
+      const oPayload = {
+      "definitionId": process.env.LCRApprovalContext,
+      "context": {
+        "supplierName": localContentHeaderData.supplierName,
+        "contractNumber": localContentHeaderData.contractNumber,
+        "reportingPeriod": localContentHeaderData.reportingPeriod || "",
+        "approverEmail": "chandh@terralink-global.com",
+        "localContentId": localContentHeaderData.ID,
+        "appUrl": `${process.env.LCRBaseURL}${localContentHeaderData.ID}`
+      }
+    };
+ 
+    console.log('Workflow Payload:', JSON.stringify(oPayload));
+    const destination = await cds.connect.to('Workflow_Trigger_Dest_IFlow');
+    if (!destination) {
+      throw new Error('Destination service not found.');
+    }
+ 
+    const sURL = "/workflow/rest/v1/workflow-instances";
+    const result = await destination.send('POST', sURL, JSON.stringify(oPayload), {
+      "Content-Type": "application/json"
+    });
+ 
+    return result;
+    } catch (err) {
+      console.error("Error while calling workflow service:", err);
+      return req.error(500, "Failed to get workflow destination");
+    }
+  });
+
+  srv.on('CREATE', 'OpenTextDocumentSet', async (req) => {
+    let destination = await cloudSDK.getDestination("CPI_IFLOW_DEST");
+
+    let requestConfig = await cloudSDK.buildHttpRequest(destination);
+    requestConfig.method = "get";
+    requestConfig.url = "/http/https_main_opentext_opertaions";
+    requestConfig.headers["Content-Type"] = "application/json";
+
+    const oPayload = {
+
+      "operation": req.data.operation,
+      "folderId": process.env.OpenTextFolderID,
+      "fileName": req.data.fileName,
+      "newFolder": "X",
+      "folderName": req.data.folderName,
+      "version": req.data.version,
+      "content": req.data.content
+    };
+    console.log("payload is " + JSON.stringify(oPayload));
+    requestConfig.data = JSON.stringify(oPayload);
+
+    console.log(`axios is ready now hitting call`);
+    try {
+      let response = await axios.request(requestConfig).catch((error) => {
+        return req.error({ code: 500, message: error.message });
+      });
+      console.log(JSON.stringify(response.data))
+      console.log("Call was success");
+      const res = {
+        folderName: req.data.folderName,
+        fileName: req.data.fileName,
+
+      };
+      if (response.data.content) {
+        res.content = response.data.content;
+      }
+      return res
+
+    } catch (error) {
+      console.error('Error while receving response from OT', error.message);
+      req.error(500, 'Error while receving response from OT');
+    }
+
   });
 
 

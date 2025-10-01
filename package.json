@@ -9,12 +9,14 @@
     "@cap-js-community/odata-v2-adapter": "^1.15.3",
     "@cap-js/hana": "^2",
     "@sap-cloud-sdk/connectivity": "^4.1.1",
+    "@sap-cloud-sdk/core": "^1.54.2",
     "@sap-cloud-sdk/http-client": "^4.1.1",
     "@sap/cds": "^9",
     "@sap/hana-client": "^2.25.31",
     "@sap/hdi-deploy": "^5.5.0",
     "@sap/xsenv": "^6.0.0",
     "@sap/xssec": "^4.9.1",
+    "axios": "^1.12.2",
     "express": "^4",
     "passport": "^0.7.0"
   },
@@ -39,6 +41,18 @@
       "db": "hana",
       "uaa": {
         "kind": "xsuaa"
+      },
+      "Adobe_Form_Dest": {
+        "kind": "odata-v4",
+        "credentials": {
+          "destination": "Adobe_Form_Dest"
+        }
+      },
+        "Workflow_Trigger_Dest_IFlow": {
+        "kind": "odata-v4",
+        "credentials": {
+          "destination": "Workflow_Trigger_Dest_IFlow"
+        }
       },
       "auth": {
         "passport": {

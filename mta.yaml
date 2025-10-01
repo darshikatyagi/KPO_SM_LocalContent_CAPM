@@ -26,6 +26,8 @@ modules:
     requires:
       - name: AR024_SM_localContent-auth
       - name: AR024_SM_localContent-db
+      - name: AR024_SM_localContent-connectivity
+      - name: AR024_SM_localContent-destination
 
   - name: AR024_SM_localContent-db-deployer
     type: hdb
@@ -45,8 +47,21 @@ resources:
       config:
         xsappname: AR024_SM_localContent
         tenant-mode: dedicated
+
   - name: AR024_SM_localContent-db
     type: com.sap.xs.hdi-container
     parameters:
       service: hana
       service-plan: hdi-shared
+
+  - name: AR024_SM_localContent-destination
+    type: org.cloudfoundry.managed-service
+    parameters:
+      service: destination
+      service-plan: lite
+
+  - name: AR024_SM_localContent-connectivity
+    type: org.cloudfoundry.managed-service
+    parameters:
+      service: connectivity
+      service-plan: lite

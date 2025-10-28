@@ -19,6 +19,7 @@ service LCService {
     action lcCalculationAdobeForm(localContentID: String)          returns LargeString;
     action purchaseGWSAdobeForm(localContentID: String)            returns LargeString;
     action TriggerWorkflow(localContentID: String)                 returns String;
+    action getManualTriggerData()                                  returns LargeString;
 
     entity OpenTextDocumentSet {
         key folderName : String;
@@ -71,6 +72,6 @@ annotate LCService.LocalContentHeader_T with {
     contractNumber   @title: 'Contract Number';
     supplierName     @title: 'Company Name';
     reportingQuarter @title: 'Reporting Quarter';
-    reportingPeriod    @title: 'Reporting Period';
+    reportingPeriod  @title: 'Reporting Period';
     statusDesc       @title: 'Status';
 };

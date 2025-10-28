@@ -53,6 +53,7 @@ entity PurchasedGoodsWorksService_T : cuid, managed {
       ctKzCertificateDate      : Date;
       localContentGoods        : Decimal(5, 2); // percentage %
       localContentServices     : Decimal(5, 2); // percentage %
+      comment                  : String;
 }
 
 entity LCCalculation_T : cuid, managed {
@@ -72,18 +73,25 @@ entity LCCalculation_T : cuid, managed {
       stKzCertificateDate     : Date;
       gwsCodeSkp              : String(50); // GWS code according to SKP
       manufacturerRegion      : String(100); // Region of manufacturer with CT-KZ
+      comment                 : String;
 }
 
 entity ROKCitizen_T : cuid, managed {
   key parentKey                   : Association to one LocalContentHeader_T;
+      companyName                 : String;
+      reportingPeriod             : Date;
       totalPayrollPercent         : Decimal(5, 2);
       kazakhCitizenPayrollPercent : Decimal(5, 2);
+      comment                     : String;
 }
 
 entity ContractorEmployees_T : cuid, managed {
   key parentKey           : Association to one LocalContentHeader_T;
+      contractorName      : String(255);
       totalEmployees      : String; // Total number of employees (whole legal entity)
       rokCitizenEmployees : String; // Number of employees - RoK citizens (whole legal entity)
+      foreignEmployees    : String; // Number of employees - Foreign Employees (whole legal entity)
+      comment             : String;
 }
 
 entity KPOEmployeesWKO_T : cuid, managed {
@@ -92,6 +100,7 @@ entity KPOEmployeesWKO_T : cuid, managed {
       totalEmployees         : Integer; // Total number of employees (whole legal entity)
       rokCitizenEmployeesWKO : Integer; // Citizens of RoK in KPO activities in WKO
       foreignEmployeesWKO    : Integer; // Foreign employees in KPO activities in WKO
+      comment                : String;
 }
 
 entity Status_T {

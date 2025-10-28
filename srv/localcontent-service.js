@@ -5,6 +5,7 @@ const { getDestination } = require("@sap-cloud-sdk/connectivity");
 const { executeHttpRequest } = require("@sap-cloud-sdk/http-client");
 const cloudSDK = require("@sap-cloud-sdk/core");
 const axios = require("axios");
+const { json } = require('express');
 
 module.exports = async srv => {
 
@@ -44,8 +45,10 @@ module.exports = async srv => {
       let itemsXml = contractEmployeeData.map(emp => {
         return `
          <Item>
+            <contractorName>${emp.contractorName || ""}</contractorName>
             <totalEmployees>${emp.totalEmployees || ""}</totalEmployees>
             <rokCitizenEmployees>${emp.rokCitizenEmployees || ""}</rokCitizenEmployees>
+            <foreignEmployees>${emp.foreignEmployees || ""}</foreignEmployees>
          </Item>`;
       }).join("");
 
@@ -125,6 +128,8 @@ module.exports = async srv => {
       let itemsXml = rokCitizenEmployeeData.map(emp => {
         return `
          <Item>
+            <companyName>${emp.companyName || ""}</companyName>
+            <reportingPeriod>${emp.reportingPeriod || ""}</reportingPeriod>
             <totalPayrollPercent>${emp.totalPayrollPercent || ""}</totalPayrollPercent>
             <kazakhCitizenPayrollPercent>${emp.kazakhCitizenPayrollPercent || ""}</kazakhCitizenPayrollPercent>
          </Item>`;
@@ -389,6 +394,7 @@ module.exports = async srv => {
 <mi>${emp.mi || ""}</mi>
 <rj>${emp.rj || ""}</rj>
 <localContentValue>${emp.localContentValue || ""}</localContentValue>
+<localContentValue>${emp.localContentValue || ""}</localContentValue>
 <manufacturerName>${emp.manufacturerName || ""}</manufacturerName>
 <manufacturerBIN_IIN>${emp.manufacturerBIN_IIN || ""}</manufacturerBIN_IIN>
 <stKzCertificateNo>${emp.stKzCertificateNo || ""}</stKzCertificateNo>
@@ -449,7 +455,7 @@ module.exports = async srv => {
       return req.error(500, "Failed to generate Adobe form");
     }
   });
-   srv.on("TriggerWorkflow", async (req) => {
+  srv.on("TriggerWorkflow", async (req) => {
     let { localContentID } = req.data;
     let { LocalContentHeader_T } = srv.entities;
 
@@ -458,29 +464,29 @@ module.exports = async srv => {
     );
     try {
       const oPayload = {
-      "definitionId": process.env.LCRApprovalContext,
-      "context": {
-        "supplierName": localContentHeaderData.supplierName,
-        "contractNumber": localContentHeaderData.contractNumber,
-        "reportingPeriod": localContentHeaderData.reportingPeriod || "",
-        "approverEmail": "chandh@terralink-global.com",
-        "localContentId": localContentHeaderData.ID,
-        "appUrl": `${process.env.LCRBaseURL}${localContentHeaderData.ID}`
+        "definitionId": process.env.LCRApprovalContext,
+        "context": {
+          "supplierName": localContentHeaderData.supplierName,
+          "contractNumber": localContentHeaderData.contractNumber,
+          "reportingPeriod": localContentHeaderData.reportingPeriod || "",
+          "approverEmail": "KuznetsovI@terralink-global.com",
+          "localContentId": localContentHeaderData.ID,
+          "appUrl": `${process.env.LCRBaseURL}${localContentHeaderData.ID}`
+        }
+      };
+
+      console.log('Workflow Payload:', JSON.stringify(oPayload));
+      const destination = await cds.connect.to('Workflow_Trigger_Dest_IFlow');
+      if (!destination) {
+        throw new Error('Destination service not found.');
       }
-    };
- 
-    console.log('Workflow Payload:', JSON.stringify(oPayload));
-    const destination = await cds.connect.to('Workflow_Trigger_Dest_IFlow');
-    if (!destination) {
-      throw new Error('Destination service not found.');
-    }
- 
-    const sURL = "/workflow/rest/v1/workflow-instances";
-    const result = await destination.send('POST', sURL, JSON.stringify(oPayload), {
-      "Content-Type": "application/json"
-    });
- 
-    return result;
+
+      const sURL = "/workflow/rest/v1/workflow-instances";
+      const result = await destination.send('POST', sURL, JSON.stringify(oPayload), {
+        "Content-Type": "application/json"
+      });
+
+      return result;
     } catch (err) {
       console.error("Error while calling workflow service:", err);
       return req.error(500, "Failed to get workflow destination");
@@ -530,6 +536,37 @@ module.exports = async srv => {
       req.error(500, 'Error while receving response from OT');
     }
 
+  });
+
+  srv.on("getManualTriggerData", async (req) => {
+    let destination = await cloudSDK.getDestination("CPI_IFLOW_DEST");
+
+    let requestConfig = await cloudSDK.buildHttpRequest(destination);
+    requestConfig.method = "get";
+    requestConfig.url = "/http/local_content";
+    requestConfig.headers["Content-Type"] = "application/json";
+
+    const oPayload = {
+      "quarter": "04",
+      "year": "2024"
+    };
+    console.log("payload is " + JSON.stringify(oPayload));
+    requestConfig.data = JSON.stringify(oPayload);
+
+    console.log(`axios is ready now hitting call`);
+    try {
+      let response = await axios.request(requestConfig).catch((error) => {
+        return req.error({ code: 500, message: error.message });
+      });
+      console.log(JSON.stringify(response.data))
+      console.log("Call was success");
+      let data = JSON.stringify(response.data)
+      return data
+
+    } catch (error) {
+      console.error('Error while receving response from OT', error.message);
+      req.error(500, 'Error while receving response from OT');
+    }
   });
 
 

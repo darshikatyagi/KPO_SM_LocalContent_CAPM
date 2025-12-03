@@ -54,6 +54,12 @@
           "destination": "Workflow_Trigger_Dest_IFlow"
         }
       },
+      "EMAIL_SEND_DEST": {
+        "kind": "odata-v4",
+        "credentials": {
+          "destination": "EMAIL_SEND_DEST"
+        }
+      },
       "auth": {
         "passport": {
           "strategy": "JWT"

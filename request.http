@@ -7,6 +7,14 @@ Content-Type: application/json
 DELETE http://localhost:4004/odata/v2/lc/LocalContentHeader_T('LC032025001')
 Content-Type: application/json
 
+### Update
+PATCH http://localhost:4004/odata/v2/lc/LocalContentHeader_T('LC032025001')
+Content-Type: application/json
+
+{
+  "status_ID": "4"
+}
+
 
 ### Create
 POST http://localhost:4004/odata/v2/lc/LocalContentHeader_T

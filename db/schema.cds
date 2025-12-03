@@ -13,6 +13,7 @@ entity LocalContentHeader_T : managed {
       supplierName        : String(100);
       reportingPeriod     : String(20);
       reportingQuarter    : String(20);
+      supplierEmail       : String;
       status              : Association to Status_T;
       purchasedGWS        : Composition of many PurchasedGoodsWorksService_T
                               on purchasedGWS.parentKey = $self;

@@ -8,7 +8,31 @@ const axios = require("axios");
 const { json } = require('express');
 
 module.exports = async srv => {
+  let securityScope = {
+    "Read": false,
+    "Update": false,
+    "Workflow": false
+  };
 
+  srv.on("securityAction", async function (req) {
+    securityScope.Read = req.user.is("Read");
+    securityScope.Update = req.user.is("Update");
+    securityScope.Workflow = req.user.is("Workflow");
+
+    console.log("Security Roles", JSON.stringify(securityScope))
+
+    return JSON.stringify(securityScope);
+  });
+
+  function escapeXml(value) {
+    if (typeof value !== "string") return value;
+    return value
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&apos;");
+  }
 
 
   /**
@@ -21,6 +45,94 @@ module.exports = async srv => {
 
     // return req;
   });
+  srv.after("CREATE", "LocalContentHeader_T", async (req) => {
+    let lcID = req.ID;
+    let contractNumber = req.contractNumber;
+    let email = req.supplierEmail;
+    await sendMailToSupplier(lcID, contractNumber, email)
+  });
+  srv.after("UPDATE", "LocalContentHeader_T", async function (data, req) {
+    const lcID = data.ID;
+    const db = srv.transaction(req);
+    const attachments = await db
+      .read("LocalContentAttachment_T")
+      .where({ Parentkey_ID: lcID });
+    console.log("Attachments found:", attachments);
+    if (data.status_ID == "4" && attachments.length > 0) {
+      await deleteOpenTextFolder(lcID)
+      // Delete all attachments
+      await db.delete("LocalContentAttachment_T")
+        .where({ Parentkey_ID: lcID });
+
+      console.log("All attachments deleted for:", lcID);
+
+    }
+  });
+
+  async function deleteOpenTextFolder(lcID) {
+    const destination = await cloudSDK.getDestination("CPI_IFLOW_DEST");
+    let requestConfig = await cloudSDK.buildHttpRequest(destination);
+
+    requestConfig.method = "get";
+    requestConfig.url = "/http/https_main_opentext";
+    requestConfig.headers["Content-Type"] = "application/json";
+
+    const oPayload = {
+      operation: "D",
+      folderId: process.env.OpenTextFolderID,
+      newFolder: "X",
+      folderName: lcID
+    };
+
+    console.log("Delete OpenText Payload:", JSON.stringify(oPayload));
+    requestConfig.data = JSON.stringify(oPayload);
+
+    try {
+      console.log("Calling CPI...");
+      const response = await axios.request(requestConfig);
+
+      console.log("Delete OpenText Response:", response.data);
+
+    } catch (error) {
+      console.error("Error deleting OpenText folder:", error.message);
+      req.error(500, "Error deleting OpenText folder from CPI");
+    }
+  }
+
+
+
+  async function sendMailToSupplier(lcID, contractNumber, email) {
+    let sSubject = `Prepare Local Content Report for LC ID: ${lcID}`;
+    let sTemplate = "LCSupplier"
+    const oPayload = {
+      to: "kpodemosupplier1email@gmail.com",
+      subject: sSubject,
+      templetType: sTemplate,
+      contractNumber: contractNumber,
+      LCID: lcID,
+      appURL: `${process.env.LCRBaseURL}${lcID}`
+    };
+
+    const destination = await cds.connect.to("EMAIL_SEND_DEST");
+    if (!destination) {
+      throw new Error("Destination service not found.");
+    }
+
+    const sURL = "/odata/v4/emailutilityservice/sendmailForEsign";
+    try {
+      const result = await destination.send(
+        "POST",
+        sURL,
+        JSON.stringify(oPayload),
+        {
+          "Content-Type": "application/json",
+        }
+      );
+      return result;
+    } catch (error) {
+      console.error("Error while sending Message", error.message);
+    }
+  }
   srv.on("contractEmployeesAdobeForm", async (req) => {
     let { localContentID } = req.data;
     let { LocalContentHeader_T, ContractorEmployees_T } = srv.entities;
@@ -45,10 +157,10 @@ module.exports = async srv => {
       let itemsXml = contractEmployeeData.map(emp => {
         return `
          <Item>
-            <contractorName>${emp.contractorName || ""}</contractorName>
-            <totalEmployees>${emp.totalEmployees || ""}</totalEmployees>
-            <rokCitizenEmployees>${emp.rokCitizenEmployees || ""}</rokCitizenEmployees>
-            <foreignEmployees>${emp.foreignEmployees || ""}</foreignEmployees>
+            <contractorName>${escapeXml(emp.contractorName || "")}</contractorName>
+            <totalEmployees>${escapeXml(emp.totalEmployees?.toString() || "")}</totalEmployees>
+            <rokCitizenEmployees>${escapeXml(emp.rokCitizenEmployees?.toString() || "")}</rokCitizenEmployees>
+            <foreignEmployees>${escapeXml(emp.foreignEmployees?.toString() || "")}</foreignEmployees>
          </Item>`;
       }).join("");
 
@@ -63,11 +175,11 @@ module.exports = async srv => {
         ${itemsXml}
       </contractorEmployees>
    </Table1>
-   <ID>${header.ID || ""}</ID>
-   <contractNumber>${header.contractNumber || ""}</contractNumber>
-   <contractDescription>${header.contractDescription || ""}</contractDescription>
-   <supplierName>${header.supplierName || ""}</supplierName>
-   <reportingPeriod>${header.reportingPeriod || ""}</reportingPeriod>
+   <ID>${escapeXml(header.ID || "")}</ID>
+   <contractNumber>${escapeXml(header.contractNumber || "")}</contractNumber>
+   <contractDescription>${escapeXml(header.contractDescription || "")}</contractDescription>
+   <supplierName>${escapeXml(header.supplierName || "")}</supplierName>
+   <reportingPeriod>${escapeXml(header.reportingPeriod || "")}</reportingPeriod>
 </form1>`;
 
       let xmlBase64 = Buffer.from(finalXml, "utf-8").toString("base64");
@@ -128,10 +240,10 @@ module.exports = async srv => {
       let itemsXml = rokCitizenEmployeeData.map(emp => {
         return `
          <Item>
-            <companyName>${emp.companyName || ""}</companyName>
-            <reportingPeriod>${emp.reportingPeriod || ""}</reportingPeriod>
-            <totalPayrollPercent>${emp.totalPayrollPercent || ""}</totalPayrollPercent>
-            <kazakhCitizenPayrollPercent>${emp.kazakhCitizenPayrollPercent || ""}</kazakhCitizenPayrollPercent>
+            <companyName>${escapeXml(emp.companyName || "")}</companyName>
+            <reportingPeriod>${escapeXml(emp.reportingPeriod || "")}</reportingPeriod>
+            <totalPayrollPercent>${escapeXml(emp.totalPayrollPercent || "")}</totalPayrollPercent>
+            <kazakhCitizenPayrollPercent>${escapeXml(emp.kazakhCitizenPayrollPercent || "")}</kazakhCitizenPayrollPercent>
          </Item>`;
       }).join("");
 
@@ -146,11 +258,11 @@ module.exports = async srv => {
         ${itemsXml}
       </rokCitizen>
    </Table1>
-   <ID>${header.ID || ""}</ID>
-   <contractNumber>${header.contractNumber || ""}</contractNumber>
-   <contractDescription>${header.contractDescription || ""}</contractDescription>
-   <supplierName>${header.supplierName || ""}</supplierName>
-   <reportingPeriod>${header.reportingPeriod || ""}</reportingPeriod>
+   <ID>${escapeXml(header.ID || "")}</ID>
+   <contractNumber>${escapeXml(header.contractNumber || "")}</contractNumber>
+   <contractDescription>${escapeXml(header.contractDescription || "")}</contractDescription>
+   <supplierName>${escapeXml(header.supplierName || "")}</supplierName>
+   <reportingPeriod>${escapeXml(header.reportingPeriod || "")}</reportingPeriod>
 </form1>`;
 
       let xmlBase64 = Buffer.from(finalXml, "utf-8").toString("base64");
@@ -208,10 +320,10 @@ module.exports = async srv => {
       let itemsXml = kpoEmployeesWKOData.map(emp => {
         return `
          <item>
-            <contractorName>${emp.contractorName || ""}</contractorName>
-            <totalEmployees>${emp.totalEmployees || ""}</totalEmployees>
-            <rokCitizenEmployeesWKO>${emp.rokCitizenEmployeesWKO || ""}</rokCitizenEmployeesWKO>
-            <foreignEmployeesWKO>${emp.foreignEmployeesWKO || ""}</foreignEmployeesWKO>
+            <contractorName>${escapeXml(emp.contractorName || "")}</contractorName>
+<totalEmployees>${escapeXml(emp.totalEmployees || "")}</totalEmployees>
+<rokCitizenEmployeesWKO>${escapeXml(emp.rokCitizenEmployeesWKO || "")}</rokCitizenEmployeesWKO>
+<foreignEmployeesWKO>${escapeXml(emp.foreignEmployeesWKO || "")}</foreignEmployeesWKO>
          </item>`;
       }).join("");
 
@@ -226,11 +338,11 @@ module.exports = async srv => {
         ${itemsXml}
       </employeesInvolvedInWKO>
    </Table1>
-   <ID>${header.ID || ""}</ID>
-   <contractNumber>${header.contractNumber || ""}</contractNumber>
-   <contractDescription>${header.contractDescription || ""}</contractDescription>
-   <supplierName>${header.supplierName || ""}</supplierName>
-   <reportingPeriod>${header.reportingPeriod || ""}</reportingPeriod>
+   <ID>${escapeXml(header.ID || "")}</ID>
+   <contractNumber>${escapeXml(header.contractNumber || "")}</contractNumber>
+   <contractDescription>${escapeXml(header.contractDescription || "")}</contractDescription>
+   <supplierName>${escapeXml(header.supplierName || "")}</supplierName>
+   <reportingPeriod>${escapeXml(header.reportingPeriod || "")}</reportingPeriod>
 </form1>`;
 
       let xmlBase64 = Buffer.from(finalXml, "utf-8").toString("base64");
@@ -287,29 +399,29 @@ module.exports = async srv => {
       let itemsXml = purchasedGWSData.map(emp => {
         return `
          <item>
-            <purchaseCode>${emp.purchaseCode || ""}</purchaseCode>
-<purchaseMethod>${emp.purchaseMethod || ""}</purchaseMethod>
-<contractNumber>${emp.contractNumber || ""}</contractNumber>
-<contractSubject>${emp.contractSubject || ""}</contractSubject>
-<contractAwardDate>${emp.contractAwardDate || ""}</contractAwardDate>
-<contractExpiryDate>${emp.contractExpiryDate || ""}</contractExpiryDate>
-<totalContractValue>${emp.totalContractValue || ""}</totalContractValue>
-<supplierEntityForm>${emp.supplierEntityForm || ""}</supplierEntityForm>
-<countryOfResidency>${emp.countryOfResidency || ""}</countryOfResidency>
-<supplierName>${emp.supplierName || ""}</supplierName>
-<supplierBIN_IIN>${emp.supplierBIN_IIN || ""}</supplierBIN_IIN>
-<supplierAddress>${emp.supplierAddress || ""}</supplierAddress>
-<gwsCode>${emp.gwsCode || ""}</gwsCode>
-<gwsDescription>${emp.gwsDescription || ""}</gwsDescription>
-<unitMeasureCode>${emp.unitMeasureCode || ""}</unitMeasureCode>
-<procurementScopeVolume>${emp.procurementScopeVolume || ""}</procurementScopeVolume>
-<actualProcurementAmount>${emp.actualProcurementAmount || ""}</actualProcurementAmount>
-<stateRegActNumber>${emp.stateRegActNumber || ""}</stateRegActNumber>
-<localManufacturerBIN_IIN>${emp.localManufacturerBIN_IIN || ""}</localManufacturerBIN_IIN>
-<ctKzCertificateNo>${emp.ctKzCertificateNo || ""}</ctKzCertificateNo>
-<ctKzCertificateDate>${emp.ctKzCertificateDate || ""}</ctKzCertificateDate>
-<localContentGoods>${emp.localContentGoods || ""}</localContentGoods>
-<localContentServices>${emp.localContentServices || ""}</localContentServices>
+            <purchaseCode>${escapeXml(emp.purchaseCode || "")}</purchaseCode>
+<purchaseMethod>${escapeXml(emp.purchaseMethod || "")}</purchaseMethod>
+<contractNumber>${escapeXml(emp.contractNumber || "")}</contractNumber>
+<contractSubject>${escapeXml(emp.contractSubject || "")}</contractSubject>
+<contractAwardDate>${escapeXml(emp.contractAwardDate || "")}</contractAwardDate>
+<contractExpiryDate>${escapeXml(emp.contractExpiryDate || "")}</contractExpiryDate>
+<totalContractValue>${escapeXml(emp.totalContractValue || "")}</totalContractValue>
+<supplierEntityForm>${escapeXml(emp.supplierEntityForm || "")}</supplierEntityForm>
+<countryOfResidency>${escapeXml(emp.countryOfResidency || "")}</countryOfResidency>
+<supplierName>${escapeXml(emp.supplierName || "")}</supplierName>
+<supplierBIN_IIN>${escapeXml(emp.supplierBIN_IIN || "")}</supplierBIN_IIN>
+<supplierAddress>${escapeXml(emp.supplierAddress || "")}</supplierAddress>
+<gwsCode>${escapeXml(emp.gwsCode || "")}</gwsCode>
+<gwsDescription>${escapeXml(emp.gwsDescription || "")}</gwsDescription>
+<unitMeasureCode>${escapeXml(emp.unitMeasureCode || "")}</unitMeasureCode>
+<procurementScopeVolume>${escapeXml(emp.procurementScopeVolume || "")}</procurementScopeVolume>
+<actualProcurementAmount>${escapeXml(emp.actualProcurementAmount || "")}</actualProcurementAmount>
+<stateRegActNumber>${escapeXml(emp.stateRegActNumber || "")}</stateRegActNumber>
+<localManufacturerBIN_IIN>${escapeXml(emp.localManufacturerBIN_IIN || "")}</localManufacturerBIN_IIN>
+<ctKzCertificateNo>${escapeXml(emp.ctKzCertificateNo || "")}</ctKzCertificateNo>
+<ctKzCertificateDate>${escapeXml(emp.ctKzCertificateDate || "")}</ctKzCertificateDate>
+<localContentGoods>${escapeXml(emp.localContentGoods || "")}</localContentGoods>
+<localContentServices>${escapeXml(emp.localContentServices || "")}</localContentServices>
 
          </item>`;
       }).join("");
@@ -325,11 +437,11 @@ module.exports = async srv => {
         ${itemsXml}
       </purchaseGWS>
    </Table1>
-   <ID>${header.ID || ""}</ID>
-   <contractNumber>${header.contractNumber || ""}</contractNumber>
-   <contractDescription>${header.contractDescription || ""}</contractDescription>
-   <supplierName>${header.supplierName || ""}</supplierName>
-   <reportingPeriod>${header.reportingPeriod || ""}</reportingPeriod>
+   <ID>${escapeXml(header.ID || "")}</ID>
+   <contractNumber>${escapeXml(header.contractNumber || "")}</contractNumber>
+   <contractDescription>${escapeXml(header.contractDescription || "")}</contractDescription>
+   <supplierName>${escapeXml(header.supplierName || "")}</supplierName>
+   <reportingPeriod>${escapeXml(header.reportingPeriod || "")}</reportingPeriod>
 </form1>`;
 
       let xmlBase64 = Buffer.from(finalXml, "utf-8").toString("base64");
@@ -386,21 +498,21 @@ module.exports = async srv => {
       let itemsXml = lcCalculationData.map(emp => {
         return `
          <item>
-            <contractName>${emp.contractName || ""}</contractName>
-<goodsWorksServiceName>${emp.goodsWorksServiceName || ""}</goodsWorksServiceName>
-<unit>${emp.unit || ""}</unit>
-<purchaseVolumePhysical>${emp.purchaseVolumePhysical || ""}</purchaseVolumePhysical>
-<actualPurchaseValue>${emp.actualPurchaseValue || ""}</actualPurchaseValue>
-<mi>${emp.mi || ""}</mi>
-<rj>${emp.rj || ""}</rj>
-<localContentValue>${emp.localContentValue || ""}</localContentValue>
-<localContentValue>${emp.localContentValue || ""}</localContentValue>
-<manufacturerName>${emp.manufacturerName || ""}</manufacturerName>
-<manufacturerBIN_IIN>${emp.manufacturerBIN_IIN || ""}</manufacturerBIN_IIN>
-<stKzCertificateNo>${emp.stKzCertificateNo || ""}</stKzCertificateNo>
-<stKzCertificateDate>${emp.stKzCertificateDate || ""}</stKzCertificateDate>
-<gwsCodeSkp>${emp.gwsCodeSkp || ""}</gwsCodeSkp>
-<manufacturerRegion>${emp.manufacturerRegion || ""}</manufacturerRegion>
+            <contractName>${escapeXml(emp.contractName || "")}</contractName>
+<goodsWorksServiceName>${escapeXml(emp.goodsWorksServiceName || "")}</goodsWorksServiceName>
+<unit>${escapeXml(emp.unit || "")}</unit>
+<purchaseVolumePhysical>${escapeXml(emp.purchaseVolumePhysical || "")}</purchaseVolumePhysical>
+<actualPurchaseValue>${escapeXml(emp.actualPurchaseValue || "")}</actualPurchaseValue>
+<mi>${escapeXml(emp.mi || "")}</mi>
+<rj>${escapeXml(emp.rj || "")}</rj>
+<localContentValue>${escapeXml(emp.localContentValue || "")}</localContentValue>
+<localContentValue>${escapeXml(emp.localContentValue || "")}</localContentValue>
+<manufacturerName>${escapeXml(emp.manufacturerName || "")}</manufacturerName>
+<manufacturerBIN_IIN>${escapeXml(emp.manufacturerBIN_IIN || "")}</manufacturerBIN_IIN>
+<stKzCertificateNo>${escapeXml(emp.stKzCertificateNo || "")}</stKzCertificateNo>
+<stKzCertificateDate>${escapeXml(emp.stKzCertificateDate || "")}</stKzCertificateDate>
+<gwsCodeSkp>${escapeXml(emp.gwsCodeSkp || "")}</gwsCodeSkp>
+<manufacturerRegion>${escapeXml(emp.manufacturerRegion || "")}</manufacturerRegion>
 
          </item>`;
       }).join("");
@@ -416,11 +528,11 @@ module.exports = async srv => {
         ${itemsXml}
       </localContent>
    </Table1>
-   <ID>${header.ID || ""}</ID>
-   <contractNumber>${header.contractNumber || ""}</contractNumber>
-   <contractDescription>${header.contractDescription || ""}</contractDescription>
-   <supplierName>${header.supplierName || ""}</supplierName>
-   <reportingPeriod>${header.reportingPeriod || ""}</reportingPeriod>
+   <ID>${escapeXml(header.ID || "")}</ID>
+   <contractNumber>${escapeXml(header.contractNumber || "")}</contractNumber>
+   <contractDescription>${escapeXml(header.contractDescription || "")}</contractDescription>
+   <supplierName>${escapeXml(header.supplierName || "")}</supplierName>
+   <reportingPeriod>${escapeXml(header.reportingPeriod || "")}</reportingPeriod>
 </form1>`;
 
       let xmlBase64 = Buffer.from(finalXml, "utf-8").toString("base64");
@@ -462,6 +574,11 @@ module.exports = async srv => {
     const localContentHeaderData = await cds.run(
       SELECT.one.from(LocalContentHeader_T).where({ ID: localContentID })
     );
+    const aApproverEmails = await getLCApprovers();
+    const sApproverEmails = aApproverEmails.split('\n').map(email => email.trim()).filter(email => email).join(', ');
+    const aLCSectionHeadEmails = await getLCSectionHead();
+    const sLCSectionHeadEmails = aLCSectionHeadEmails.split('\n').map(email => email.trim()).filter(email => email).join(', ');
+    // await SendEmalToSectionHead(localContentHeaderData.supplierName, sLCSectionHeadEmails, localContentHeaderData.ID)
     try {
       const oPayload = {
         "definitionId": process.env.LCRApprovalContext,
@@ -469,7 +586,8 @@ module.exports = async srv => {
           "supplierName": localContentHeaderData.supplierName,
           "contractNumber": localContentHeaderData.contractNumber,
           "reportingPeriod": localContentHeaderData.reportingPeriod || "",
-          "approverEmail": "KuznetsovI@terralink-global.com",
+          "approverEmail": sApproverEmails,
+          "lcSectionHead": sLCSectionHeadEmails,
           "localContentId": localContentHeaderData.ID,
           "appUrl": `${process.env.LCRBaseURL}${localContentHeaderData.ID}`
         }
@@ -493,12 +611,91 @@ module.exports = async srv => {
     }
   });
 
+  async function getLCApprovers(req) {
+    try {
+      let destination = await cloudSDK.getDestination("CPI_IFLOW_DEST");
+      let requestConfig = await cloudSDK.buildHttpRequest(destination);
+
+      requestConfig.method = "get";
+      requestConfig.url = "http/get_email_with_groupName";
+      requestConfig.headers["Content-Type"] = "application/json";
+      requestConfig.data = JSON.stringify({
+        Group_name: "LC_REPORT_APPROVER"
+      });
+
+      console.log("Calling CPI for CDSR...");
+      let response = await axios.request(requestConfig);
+      console.log("CDSR Response:", JSON.stringify(response.data));
+
+      return response.data || "";
+
+    } catch (error) {
+      console.error("Error fetching CDSR:", error.message);
+      req.error(500, "Error fetching CDSR");
+    }
+  }
+  async function getLCSectionHead(req) {
+    try {
+      let destination = await cloudSDK.getDestination("CPI_IFLOW_DEST");
+      let requestConfig = await cloudSDK.buildHttpRequest(destination);
+
+      requestConfig.method = "get";
+      requestConfig.url = "http/get_email_with_groupName";
+      requestConfig.headers["Content-Type"] = "application/json";
+      requestConfig.data = JSON.stringify({
+        Group_name: "LC_SECTION_HEAD"
+      });
+
+      console.log("Calling CPI for CDSR...");
+      let response = await axios.request(requestConfig);
+      console.log("CDSR Response:", JSON.stringify(response.data));
+
+      return response.data || "";
+
+    } catch (error) {
+      console.error("Error fetching CDSR:", error.message);
+      req.error(500, "Error fetching CDSR");
+    }
+  }
+  async function SendEmalToSectionHead(supName, email, lcId) {
+    let sSubject = `LC Report from the Supplier ${supName} (ID: ${lcId}) received for review`;
+    let sTemplate = "LCSectionHead"
+    const oPayload = {
+      to: "LCReport@kpo.kz",
+      subject: sSubject,
+      templetType: sTemplate,
+      supplier: supName,
+      LCID: lcId,
+      appURL: `${process.env.LCRBaseURL}${lcId}`
+    };
+
+    const destination = await cds.connect.to("EMAIL_SEND_DEST");
+    if (!destination) {
+      throw new Error("Destination service not found.");
+    }
+
+    const sURL = "/odata/v4/emailutilityservice/sendmailForEsign";
+    try {
+      const result = await destination.send(
+        "POST",
+        sURL,
+        JSON.stringify(oPayload),
+        {
+          "Content-Type": "application/json",
+        }
+      );
+      return result;
+    } catch (error) {
+      console.error("Error while sending Message", error.message);
+    }
+  }
+
   srv.on('CREATE', 'OpenTextDocumentSet', async (req) => {
     let destination = await cloudSDK.getDestination("CPI_IFLOW_DEST");
 
     let requestConfig = await cloudSDK.buildHttpRequest(destination);
     requestConfig.method = "get";
-    requestConfig.url = "/http/https_main_opentext_opertaions";
+    requestConfig.url = "/http/https_main_opentext";
     requestConfig.headers["Content-Type"] = "application/json";
 
     const oPayload = {
@@ -539,16 +736,17 @@ module.exports = async srv => {
   });
 
   srv.on("getManualTriggerData", async (req) => {
+    let sQuarter = req.data.quarter;
+    let sYear = req.data.year;
     let destination = await cloudSDK.getDestination("CPI_IFLOW_DEST");
-
     let requestConfig = await cloudSDK.buildHttpRequest(destination);
     requestConfig.method = "get";
     requestConfig.url = "/http/local_content";
     requestConfig.headers["Content-Type"] = "application/json";
 
     const oPayload = {
-      "quarter": "04",
-      "year": "2024"
+      "quarter": sQuarter,
+      "year": sYear
     };
     console.log("payload is " + JSON.stringify(oPayload));
     requestConfig.data = JSON.stringify(oPayload);
@@ -568,8 +766,6 @@ module.exports = async srv => {
       req.error(500, 'Error while receving response from OT');
     }
   });
-
-
 
   /**
    * Generate Next Sequence for Cost Estimate Number

@@ -1,5 +1,34 @@
 {
-  "scopes": [],
-  "attributes": [],
-  "role-templates": []
+  "xsappname": "AR024_SM_localContent",
+  "tenant-mode": "dedicated",
+  "scopes": [
+    {
+      "name": "uaa.user",
+      "description": "UAA"
+    },
+    {
+      "name": "$XSAPPNAME.Read",
+      "description": "Read only Authorization"
+    },
+    {
+      "name": "$XSAPPNAME.Update",
+      "description": "Read and Update Authorization"
+    },
+    {
+      "name": "$XSAPPNAME.Workflow",
+      "description": "Read and Workflow Authorization"
+    }
+  ],
+  "role-templates": [
+    {
+      "name": "AR024_SM_localContent_UpdateAndWorkflowAccess",
+      "description": "Update and Workflow access",
+      "scope-references": [
+        "uaa.user",
+        "$XSAPPNAME.Read",
+        "$XSAPPNAME.Update",
+        "$XSAPPNAME.Workflow"
+      ]
+    }
+  ]
 }

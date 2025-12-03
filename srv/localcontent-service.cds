@@ -19,7 +19,8 @@ service LCService {
     action lcCalculationAdobeForm(localContentID: String)          returns LargeString;
     action purchaseGWSAdobeForm(localContentID: String)            returns LargeString;
     action TriggerWorkflow(localContentID: String)                 returns String;
-    action getManualTriggerData()                                  returns LargeString;
+    action getManualTriggerData(quarter: String, year: String)                                  returns LargeString;
+    action securityAction()                                        returns String;
 
     entity OpenTextDocumentSet {
         key folderName : String;

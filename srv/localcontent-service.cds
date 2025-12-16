@@ -34,6 +34,7 @@ service LCService {
 annotate LCService.LocalContentHeader_T with @(UI: {
 
     SelectionFields: [
+        ID,
         contractNumber,
         supplierName
 
@@ -61,8 +62,8 @@ annotate LCService.LocalContentHeader_T with @(UI: {
             Label: 'Reporting Quarter'
         },
         {
-            Value: reportingPeriod,
-            Label: 'Reporting Period'
+            Value: reportingYear,
+            Label: 'Reporting Year'
         }
     ]
 

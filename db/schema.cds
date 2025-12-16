@@ -6,27 +6,36 @@ using {
 } from '@sap/cds/common';
 
 entity LocalContentHeader_T : managed {
-  key ID                  : String(100);
-      contractNumber      : String(50);
-      contractDescription : String;
-      supplierId          : String(100);
-      supplierName        : String(100);
-      reportingPeriod     : String(20);
-      reportingQuarter    : String(20);
-      supplierEmail       : String;
-      status              : Association to Status_T;
-      purchasedGWS        : Composition of many PurchasedGoodsWorksService_T
-                              on purchasedGWS.parentKey = $self;
-      lcCalculation       : Composition of many LCCalculation_T
-                              on lcCalculation.parentKey = $self;
-      rokCitizen          : Composition of many ROKCitizen_T
-                              on rokCitizen.parentKey = $self;
-      contractorEmployees : Composition of many ContractorEmployees_T
-                              on contractorEmployees.parentKey = $self;
-      kpoEmployeesWKO     : Composition of many KPOEmployeesWKO_T
-                              on kpoEmployeesWKO.parentKey = $self;
-      attachments         : Composition of many LocalContentAttachment_T
-                              on attachments.Parentkey = $self;
+  key ID                   : String(100);
+      contractNumber       : String(50);
+      contractDescription  : String;
+      supplierId           : String(100);
+      supplierName         : String(100);
+      reportingYear        : String(20);
+      reportingQuarter     : String(20);
+      supplierEmail        : String;
+      invoiceId            : String;
+      invoiceAmount        : String;
+      contractAwardDate    : Date;
+      contractExpireDate   : Date;
+      purchaseType         : String;
+      bin                  : String;
+      address              : String;
+      totalContractValue   : String;
+      currencyExchangeRate : String;
+      status               : Association to Status_T;
+      purchasedGWS         : Composition of many PurchasedGoodsWorksService_T
+                               on purchasedGWS.parentKey = $self;
+      lcCalculation        : Composition of many LCCalculation_T
+                               on lcCalculation.parentKey = $self;
+      rokCitizen           : Composition of many ROKCitizen_T
+                               on rokCitizen.parentKey = $self;
+      contractorEmployees  : Composition of many ContractorEmployees_T
+                               on contractorEmployees.parentKey = $self;
+      kpoEmployeesWKO      : Composition of many KPOEmployeesWKO_T
+                               on kpoEmployeesWKO.parentKey = $self;
+      attachments          : Composition of many LocalContentAttachment_T
+                               on attachments.Parentkey = $self;
 }
 
 entity PurchasedGoodsWorksService_T : cuid, managed {

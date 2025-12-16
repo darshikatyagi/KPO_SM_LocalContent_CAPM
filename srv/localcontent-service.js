@@ -241,7 +241,6 @@ module.exports = async srv => {
         return `
          <Item>
             <companyName>${escapeXml(emp.companyName || "")}</companyName>
-            <reportingPeriod>${escapeXml(emp.reportingPeriod || "")}</reportingPeriod>
             <totalPayrollPercent>${escapeXml(emp.totalPayrollPercent || "")}</totalPayrollPercent>
             <kazakhCitizenPayrollPercent>${escapeXml(emp.kazakhCitizenPayrollPercent || "")}</kazakhCitizenPayrollPercent>
          </Item>`;
@@ -441,7 +440,7 @@ module.exports = async srv => {
    <contractNumber>${escapeXml(header.contractNumber || "")}</contractNumber>
    <contractDescription>${escapeXml(header.contractDescription || "")}</contractDescription>
    <supplierName>${escapeXml(header.supplierName || "")}</supplierName>
-   <reportingPeriod>${escapeXml(header.reportingPeriod || "")}</reportingPeriod>
+   <reportingPeriod>${escapeXml(`${header.reportingQuarter}-${header.reportingYear}`)}</reportingPeriod>
 </form1>`;
 
       let xmlBase64 = Buffer.from(finalXml, "utf-8").toString("base64");
@@ -741,7 +740,7 @@ module.exports = async srv => {
     let destination = await cloudSDK.getDestination("CPI_IFLOW_DEST");
     let requestConfig = await cloudSDK.buildHttpRequest(destination);
     requestConfig.method = "get";
-    requestConfig.url = "/http/local_content";
+    requestConfig.url = "/http/local_contents";
     requestConfig.headers["Content-Type"] = "application/json";
 
     const oPayload = {

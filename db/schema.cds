@@ -16,6 +16,7 @@ entity LocalContentHeader_T : managed {
       supplierEmail        : String;
       invoiceId            : String;
       invoiceAmount        : String;
+      contractSubject      : String;
       contractAwardDate    : Date;
       contractExpireDate   : Date;
       purchaseType         : String;

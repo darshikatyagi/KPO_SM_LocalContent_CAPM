@@ -17,6 +17,10 @@
     {
       "name": "$XSAPPNAME.Workflow",
       "description": "Read and Workflow Authorization"
+    },
+    {
+      "name": "$XSAPPNAME.Create",
+      "description": "Read and Create Authorization"
     }
   ],
   "role-templates": [
@@ -28,6 +32,15 @@
         "$XSAPPNAME.Read",
         "$XSAPPNAME.Update",
         "$XSAPPNAME.Workflow"
+      ]
+    },
+    {
+      "name": "AR024_SM_localContent_CreateOnlyAccess",
+      "description": "Read and Create access",
+      "scope-references": [
+        "uaa.user",
+        "$XSAPPNAME.Read",
+        "$XSAPPNAME.Create"
       ]
     }
   ]

@@ -11,18 +11,42 @@ module.exports = async srv => {
   let securityScope = {
     "Read": false,
     "Update": false,
-    "Workflow": false
+    "Workflow": false,
+    "Create": false
   };
 
   srv.on("securityAction", async function (req) {
-    securityScope.Read = req.user.is("Read");
-    securityScope.Update = req.user.is("Update");
-    securityScope.Workflow = req.user.is("Workflow");
+    // securityScope.Read = req.user.is("Read");
+    // securityScope.Update = req.user.is("Update");
+    // securityScope.Workflow = req.user.is("Workflow");
+    // securityScope.Create = req.user.is("Create");
 
     console.log("Security Roles", JSON.stringify(securityScope))
 
     return JSON.stringify(securityScope);
   });
+
+  // srv.on("READ", "LocalContentHeader_T", async (req) => {
+  //   let userEmail = req.user?.id;
+  //   if (!userEmail || userEmail === "anonymous") {
+  //     userEmail = null;
+  //   }
+  //   console.log("User Email:", userEmail);
+
+  //   // Authorization check
+  //   const canCreate = req.user.is("Create");
+
+  //   if (!canCreate) {
+
+  //     req.query.where({
+  //       supplierEmail: userEmail
+  //     });
+
+  //   }
+
+  //   return await cds.run(req.query);
+  // });
+
 
   function escapeXml(value) {
     if (typeof value !== "string") return value;

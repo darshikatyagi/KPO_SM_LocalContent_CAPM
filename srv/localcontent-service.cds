@@ -1,12 +1,13 @@
 using kpo.lc.report as lc from '../db/schema';
 
 service LCService {
+    @cds.redirection.target
     entity LocalContentHeader_T         as
         projection on lc.LocalContentHeader_T {
             *,
             status.statusText as statusDesc
         };
-
+    entity LocalContentHeader as select from lc.LocalContentHeader_T;
     entity PurchasedGoodsWorksService_T as projection on lc.PurchasedGoodsWorksService_T;
     entity LCCalculation_T              as projection on lc.LCCalculation_T;
     entity KPOEmployeesWKO_T            as projection on lc.KPOEmployeesWKO_T;

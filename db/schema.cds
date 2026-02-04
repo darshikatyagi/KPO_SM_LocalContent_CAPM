@@ -130,3 +130,22 @@ entity LocalContentAttachment_T : cuid, managed {
       fileName  : String;
       fileType  : String;
 }
+
+entity GwsCode_T {
+  key Id             : String;
+      GwsCode        : String;
+      GwsDescription : String;
+}
+
+
+entity LegalEntity_T {
+  key Id   : String;
+      Code : String;
+      Desc : String;
+}
+
+entity UOM_T {
+  key Id   : String;
+      Code : String;
+      Desc : String;
+}

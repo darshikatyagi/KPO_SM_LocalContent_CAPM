@@ -15,6 +15,7 @@ service LCService {
     entity ROKCitizen_T                 as projection on lc.ROKCitizen_T;
     entity ContractorEmployees_T        as projection on lc.ContractorEmployees_T;
     entity LocalContentAttachment_T     as projection on lc.LocalContentAttachment_T;
+    entity LocalContentInvoiceDetails_T as projection on lc.LocalContentInvoiceDetails_T;
     entity GwsCode_T                    as projection on lc.GwsCode_T;
     entity LegalEntity_T                as projection on lc.LegalEntity_T;
     entity UOM_T                        as projection on lc.UOM_T;
@@ -79,6 +80,5 @@ annotate LCService.LocalContentHeader_T with {
     contractNumber   @title: 'Contract Number';
     supplierName     @title: 'Company Name';
     reportingQuarter @title: 'Reporting Quarter';
-    reportingPeriod  @title: 'Reporting Period';
     statusDesc       @title: 'Status';
 };

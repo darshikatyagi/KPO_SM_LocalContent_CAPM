@@ -37,6 +37,8 @@ entity LocalContentHeader_T : managed {
                                on kpoEmployeesWKO.parentKey = $self;
       attachments          : Composition of many LocalContentAttachment_T
                                on attachments.Parentkey = $self;
+      invoiceDetails       : Composition of many LocalContentInvoiceDetails_T
+                               on invoiceDetails.Parentkey = $self;
 }
 
 entity PurchasedGoodsWorksService_T : cuid, managed {
@@ -129,6 +131,13 @@ entity LocalContentAttachment_T : cuid, managed {
   key Parentkey : Association to one LocalContentHeader_T;
       fileName  : String;
       fileType  : String;
+}
+
+entity LocalContentInvoiceDetails_T : cuid, managed {
+  key Parentkey           : Association to one LocalContentHeader_T;
+      invoiceNumber       : String;
+      paperInvoiceNumber  : String;
+      postedInvoiceAmount : String;
 }
 
 entity GwsCode_T {

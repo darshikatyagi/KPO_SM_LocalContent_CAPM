@@ -73,7 +73,7 @@ module.exports = async srv => {
     let lcID = req.ID;
     let contractNumber = req.contractNumber;
     let email = req.supplierEmail;
-    await sendMailToSupplier(lcID, contractNumber, email)
+    sendMailToSupplier(lcID, contractNumber, email)
   });
   srv.after("UPDATE", "LocalContentHeader_T", async function (data, req) {
     const lcID = data.ID;
@@ -128,8 +128,12 @@ module.exports = async srv => {
   async function sendMailToSupplier(lcID, contractNumber, email) {
     let sSubject = `Prepare Local Content Report for LC ID: ${lcID}`;
     let sTemplate = "LCSupplier"
+    const envSupplierEmails = process.env.LC_Supplier_Emails;
+    if (envSupplierEmails) {
+      email = envSupplierEmails
+    }
     const oPayload = {
-      to: "kpodemosupplier1email@gmail.com",
+      to: email,
       subject: sSubject,
       templetType: sTemplate,
       contractNumber: contractNumber,
@@ -597,10 +601,36 @@ module.exports = async srv => {
     const localContentHeaderData = await cds.run(
       SELECT.one.from(LocalContentHeader_T).where({ ID: localContentID })
     );
-    const aApproverEmails = await getLCApprovers();
-    const sApproverEmails = aApproverEmails.split('\n').map(email => email.trim()).filter(email => email).join(', ');
-    const aLCSectionHeadEmails = await getLCSectionHead();
-    const sLCSectionHeadEmails = aLCSectionHeadEmails.split('\n').map(email => email.trim()).filter(email => email).join(', ');
+    // Read from environment variables
+    const envApproverEmails = process.env.LC_APPROVER_EMAILS;
+    const envSectionHeadEmails = process.env.LC_SECTION_HEAD_EMAILS;
+
+    let sApproverEmails = "";
+    let sLCSectionHeadEmails = "";
+
+    // Approvers
+    if (envApproverEmails) {
+      sApproverEmails = envApproverEmails
+    } else {
+      const aApproverEmails = await getLCApprovers();
+      sApproverEmails = aApproverEmails
+        .split('\n')
+        .map(email => email.trim())
+        .filter(email => email)
+        .join(', ');
+    }
+
+    // Section Heads
+    if (envSectionHeadEmails) {
+      sLCSectionHeadEmails = envSectionHeadEmails
+    } else {
+      const aLCSectionHeadEmails = await getLCSectionHead();
+      sLCSectionHeadEmails = aLCSectionHeadEmails
+        .split('\n')
+        .map(email => email.trim())
+        .filter(email => email)
+        .join(', ');
+    }
     // await SendEmalToSectionHead(localContentHeaderData.supplierName, sLCSectionHeadEmails, localContentHeaderData.ID)
     try {
       const oPayload = {
